@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>治兵衛 QSCチェック表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F5F3EE;
+  --surface: #FFFFFF;
+  --surface2: #EDEAE3;
+  --border: #D8D3C8;
+  --border2: #EAE6DE;
+  --text: #1C1A16;
+  --text2: #6B6558;
+  --text3: #A09890;
+  --accent: #2C5F2E;
+  --accent-light: #EAF1EA;
+  --amber: #92520A;
+  --amber-light: #FDF0DC;
+  --red: #8B2020;
+  --red-light: #FDEAEA;
+  --blue: #1A3F6F;
+  --blue-light: #E8EFF8;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* LAYOUT */
+.app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+.top-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 16px; position: sticky; top: 0; z-index: 100; }
+.top-bar-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; gap: 10px; height: 56px; flex-wrap: wrap; }
+.logo { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+.logo span { color: var(--accent); }
+.month-badge { font-family: 'DM Mono', monospace; font-size: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; color: var(--text2); }
+.top-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.sync-indicator { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text3); }
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #ccc; }
+.sync-dot.synced { background: #3CAA5A; }
+.sync-dot.syncing { background: #F0A500; animation: pulse 1s infinite; }
+.sync-dot.error { background: var(--red); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+.main { flex: 1; padding: 0 16px 80px; }
+.main-inner { max-width: 900px; margin: 0 auto; padding-top: 16px; }
+
+/* NAV TABS */
+.nav-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 16px; }
+.nav-scroll::-webkit-scrollbar { display: none; }
+.nav-tabs { display: flex; gap: 4px; white-space: nowrap; padding-bottom: 2px; }
+.nav-tab { padding: 7px 14px; font-size: 13px; font-family: 'Noto Sans JP', sans-serif; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; background: var(--surface); color: var(--text2); transition: all 0.15s; flex-shrink: 0; font-weight: 500; }
+.nav-tab:hover { background: var(--surface2); color: var(--text); }
+.nav-tab.active { background: var(--text); color: #fff; border-color: var(--text); }
+.nav-tab.hist { border-style: dashed; }
+
+/* BUTTONS */
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; font-size: 13px; font-family: 'Noto Sans JP', sans-serif; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; background: var(--surface); color: var(--text); font-weight: 500; transition: all 0.15s; white-space: nowrap; }
+.btn:hover { background: var(--surface2); }
+.btn-save { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-save:hover { background: #245026; }
+.btn-next { background: var(--surface); border-color: var(--text2); color: var(--text); }
+.btn-danger { background: var(--red-light); border-color: var(--red); color: var(--red); }
+.btn-danger:hover { background: #fbd7d7; }
+.btn-cancel { background: transparent; color: var(--text2); }
+
+/* CONFIRM BOX */
+.confirm-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px; display: none; box-shadow: var(--shadow-md); }
+.confirm-box.open { display: block; }
+.confirm-box p { font-size: 14px; margin-bottom: 12px; line-height: 1.6; }
+.confirm-box strong { color: var(--red); }
+.confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* OVERVIEW */
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.ov-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: all 0.15s; box-shadow: var(--shadow); }
+.ov-card:hover { border-color: var(--text2); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.ov-store { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.ov-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin: 3px 0; }
+.ov-total { font-size: 18px; font-weight: 700; margin-top: 10px; }
+.pb-wrap { height: 4px; background: var(--border2); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.pb { height: 100%; border-radius: 2px; transition: width 0.4s; }
+
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.chart-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+
+/* CHECK VIEW */
+.store-meta { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+.store-meta-title { font-size: 16px; font-weight: 700; }
+.meta-input { font-size: 13px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-family: 'Noto Sans JP', sans-serif; }
+
+.score-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.score-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; box-shadow: var(--shadow); }
+.sc-label { font-size: 10px; color: var(--text2); margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; }
+.sc-value { font-size: 18px; font-weight: 700; font-family: 'DM Mono', monospace; }
+.sc-total .sc-value { color: var(--blue); }
+
+.legend { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; font-size: 11.5px; color: var(--text2); display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; }
+.leg-item { display: flex; align-items: center; gap: 4px; }
+.leg-dot { width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+
+/* SECTIONS */
+.section { margin-bottom: 12px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.sec-header { display: flex; align-items: center; gap: 8px; padding: 11px 14px; user-select: none; }
+.sec-header-title { font-size: 14px; font-weight: 700; flex: 1; }
+.sec-score-badge { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text2); background: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 10px; }
+.sec-toggle-btn { font-size: 12px; color: var(--text2); background: rgba(255,255,255,0.5); border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 3px 10px; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; white-space: nowrap; }
+.sec-toggle-btn:hover { background: rgba(255,255,255,0.8); }
+.sec-q { background: #DCE9F5; }
+.sec-s { background: #D8EBD3; }
+.sec-c { background: #F5E9D0; }
+.sec-m { background: #F0DDE8; }
+
+.items-wrap { background: var(--surface); border-top: 1px solid var(--border2); display: none; }
+.items-wrap.open { display: block; }
+.sec-close-bar { display: flex; justify-content: center; padding: 10px; border-top: 1px solid var(--border2); background: var(--surface2); }
+.sec-close-btn { font-size: 12px; color: var(--text2); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 5px 18px; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+.sec-close-btn:hover { background: var(--surface2); border-color: var(--text2); }
+
+.item-row { padding: 12px 14px; border-bottom: 1px solid var(--border2); }
+.item-row:last-child { border-bottom: none; }
+.item-top { display: flex; align-items: flex-start; gap: 10px; }
+.item-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); min-width: 18px; padding-top: 3px; flex-shrink: 0; }
+.item-body { flex: 1; }
+.item-text { font-size: 13px; line-height: 1.6; margin-bottom: 8px; }
+.score-btns { display: flex; gap: 4px; flex-shrink: 0; }
+.sb { width: 34px; height: 34px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text2); font-family: 'DM Mono', monospace; transition: all 0.1s; flex-shrink: 0; }
+.sb:hover { background: var(--surface2); }
+.sb.v0 { background: #FDDCDC; border-color: #E07070; color: #7A1A1A; }
+.sb.v1 { background: #FDE8C2; border-color: #D0900A; color: #7A4A00; }
+.sb.v2 { background: #FDF4C0; border-color: #C8A800; color: #6A5500; }
+.sb.v3 { background: #D4EDCC; border-color: #5B9E42; color: #2A5A18; }
+.sb.v4 { background: #C0E8D8; border-color: #2E9E74; color: #0A5A3A; }
+
+.item-comment { width: 100%; font-size: 12px; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-family: 'Noto Sans JP', sans-serif; resize: vertical; height: 64px; margin-top: 6px; }
+.item-comment:focus { outline: none; border-color: var(--accent); }
+.item-comment::placeholder { color: var(--text3); }
+
+.sec-comment-wrap { padding: 12px 14px; background: var(--surface2); border-top: 1px solid var(--border2); }
+.sec-comment-wrap label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .3px; display: block; margin-bottom: 5px; }
+.sec-comment-wrap textarea { width: 100%; font-size: 12px; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-family: 'Noto Sans JP', sans-serif; resize: vertical; height: 64px; }
+.sec-comment-wrap textarea:focus { outline: none; border-color: var(--accent); }
+
+/* OVERVIEW COMPARISON */
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.ov-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: all 0.15s; box-shadow: var(--shadow); }
+.ov-card:hover { border-color: var(--text2); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.ov-store { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.ov-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.ov-col-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--text3); margin-bottom: 4px; }
+.ov-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin: 2px 0; }
+.ov-total { font-size: 17px; font-weight: 700; margin-top: 6px; }
+.ov-diff { font-size: 12px; font-weight: 700; margin-left: 4px; }
+.ov-diff.up { color: #2C5F2E; }
+.ov-diff.down { color: #8B2020; }
+.ov-diff.same { color: var(--text3); }
+.ov-prev-total { font-size: 15px; font-weight: 600; margin-top: 6px; color: var(--text3); }
+.ov-no-prev { font-size: 11px; color: var(--text3); font-style: italic; padding: 10px 0 2px; }
+.compare-divider { width: 1px; background: var(--border2); margin: 0 2px; }
+
+/* PHOTO */
+.photo-wrap { margin-top: 8px; }
+.photo-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 12px; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--text2); background: var(--surface2); cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+.photo-btn:hover { border-color: var(--accent); color: var(--accent); }
+.photo-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.photo-item { position: relative; }
+.photo-img { width: 70px; height: 70px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); cursor: pointer; display: block; }
+.photo-x { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff; border: none; cursor: pointer; font-size: 12px; line-height: 20px; text-align: center; padding: 0; }
+.photo-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; cursor: pointer; }
+.photo-modal img { max-width: 100%; max-height: 88vh; border-radius: var(--radius); object-fit: contain; }
+
+/* HISTORY */
+.hist-list { display: flex; flex-direction: column; gap: 10px; }
+.hist-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.hist-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; cursor: pointer; }
+.hist-head:hover { background: var(--surface2); }
+.hist-month { font-size: 14px; font-weight: 700; }
+.hist-avg { font-size: 12px; }
+.hist-chev { font-size: 16px; color: var(--text3); transition: transform 0.2s; }
+.hist-chev.open { transform: rotate(180deg); }
+.hist-body { display: none; border-top: 1px solid var(--border2); }
+.hist-body.open { display: block; }
+.hist-store { display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; border-bottom: 1px solid var(--border2); font-size: 13px; flex-wrap: wrap; gap: 6px; }
+.hist-store:last-child { border-bottom: none; }
+.hist-sname { font-weight: 600; min-width: 80px; }
+.hist-mini { display: flex; gap: 10px; flex-wrap: wrap; }
+.hist-mini span { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text2); }
+.hist-ptotal { font-size: 14px; font-weight: 700; font-family: 'DM Mono', monospace; }
+.empty-hist { text-align: center; padding: 60px 20px; color: var(--text3); }
+.empty-hist .big { font-size: 36px; margin-bottom: 10px; }
+
+/* BADGE */
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+.bg-green { background: #D4EDCC; color: #2A5A18; }
+.bg-amber { background: #FDE8C2; color: #7A4A00; }
+.bg-red { background: #FDDCDC; color: #7A1A1A; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--text); color: #fff; font-size: 13px; font-weight: 500; padding: 10px 20px; border-radius: 20px; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; z-index: 999; box-shadow: var(--shadow-md); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .top-bar-inner { height: auto; padding: 10px 0; gap: 8px; }
+  .score-cards { grid-template-columns: repeat(3, 1fr); }
+  .ov-grid { grid-template-columns: repeat(2, 1fr); }
+  .sb { width: 30px; height: 30px; font-size: 12px; }
+  .item-text { font-size: 12px; }
+  .item-row { padding: 10px 12px; }
+  .btn { padding: 6px 11px; font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .score-cards { grid-template-columns: repeat(2, 1fr); }
+  .sb { width: 28px; height: 28px; font-size: 11px; }
+}
+
+/* LOADING OVERLAY */
+.loading-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; gap: 14px; transition: opacity 0.3s; }
+.loading-overlay.hide { opacity: 0; pointer-events: none; }
+.loading-logo { font-size: 22px; font-weight: 700; }
+.loading-logo span { color: var(--accent); }
+.loading-spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media print {
+  .top-bar, .nav-scroll, .confirm-box,
+  .btn, .sec-toggle-btn, .sec-close-bar,
+  .score-btns, .photo-btn, .photo-x,
+  .sync-indicator { display: none !important; }
+  body { background: #fff !important; }
+  .main { padding: 0 !important; }
+  .main-inner { padding: 0 !important; max-width: 100% !important; }
+  .section { box-shadow: none !important; border: 1px solid #ccc !important; page-break-inside: avoid; }
+  .items-wrap { display: block !important; }
+  .item-comment { border: 1px solid #ddd !important; background: #fff !important; height: auto !important; min-height: 40px; }
+  .score-card { border: 1px solid #ccc !important; box-shadow: none !important; }
+  .ov-card { border: 1px solid #ccc !important; box-shadow: none !important; page-break-inside: avoid; }
+  .chart-card { display: none !important; }
+  .pb { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sb.v0,.sb.v1,.sb.v2,.sb.v3,.sb.v4 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-title { display: block !important; }
+}
+.print-title { display: none; font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-logo">治兵衛 <span>QSC</span></div>
+  <div class="loading-spinner"></div>
+  <div style="font-size:13px;color:var(--text3);">データを読み込み中...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="app-shell">
+  <div class="top-bar">
+    <div class="top-bar-inner">
+      <div class="logo">治兵衛 <span>QSC</span></div>
+      <div class="month-badge" id="monthBadge">令和8年5月</div>
+      <div class="top-actions">
+        <div class="sync-indicator">
+          <div class="sync-dot" id="syncDot"></div>
+          <span id="syncLabel">接続中...</span>
+        </div>
+        <button class="btn btn-save" onclick="saveCurrentMonth()">💾 保存</button>
+        <button class="btn btn-next" onclick="showConfirm()">📅 月切替</button>
+        <button class="btn" onclick="printCurrentView()" style="border-color:var(--text2);">🖨️ 印刷</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="main-inner">
+
+      <div class="confirm-box" id="confirmBox">
+        <p>現在のデータを履歴に保存してから、<strong>全店舗のスコア・コメントをリセット</strong>して翌月分を作成します。<br>※月初になると自動で切り替わります。よろしいですか？</p>
+        <div class="confirm-actions">
+          <button class="btn btn-danger" onclick="doNextMonth()">✅ 保存してリセット</button>
+          <button class="btn btn-cancel" onclick="hideConfirm()">キャンセル</button>
+        </div>
+      </div>
+
+      <div class="nav-scroll">
+        <div class="nav-tabs" id="navTabs">
+          <button class="nav-tab active" onclick="showView('overview')">全店集計</button>
+          <button class="nav-tab" onclick="showView('check','丸の内')">丸の内</button>
+          <button class="nav-tab" onclick="showView('check','酒場')">酒場</button>
+          <button class="nav-tab" onclick="showView('check','金山小町')">金山小町</button>
+          <button class="nav-tab" onclick="showView('check','大金')">大金</button>
+          <button class="nav-tab" onclick="showView('check','名駅')">名駅</button>
+          <button class="nav-tab" onclick="showView('check','炉端')">炉端</button>
+          <button class="nav-tab hist" onclick="showView('history')">📋 履歴</button>
+        </div>
+      </div>
+
+      <div id="viewOverview"></div>
+      <div id="viewCheck" style="display:none;"></div>
+      <div id="viewHistory" style="display:none;"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// ============================================================
+// 🔧 ここにあなたのFirebase設定を貼り付けてください
+// ============================================================
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+// ============================================================
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ──────────────────── データ定義 ────────────────────
+const DEFS = {
+  '丸の内': {
+    q:[{t:'生ビールは適切な品質で提供されている（グラスの温度、泡の量）'},{t:'料理の盛り付けが分量通りで美味しそうか'},{t:'仕込み量、発注量が適正か'},{t:'焼鳥の焼き加減がどうか'},{t:'ドリンクの添え物（レモン等）、マドラー、氷の量は適正で美味しそうか'}],
+    s:[{t:'全従業員がお客様の目を見て、笑顔で元気よく「いらっしゃいませ、ありがとうございます」が言えている'},{t:'すみやかに案内され、笑顔で丁寧な応対が実践されている'},{t:'従業員は身なりがきちんとしており、清潔で健康的である。清潔なユニホームを着用している。'},{t:'テーブルリセットがすみやかに実施されている（放置されていない。拭き洩らし、カスターセット、メニュー）'},{t:'従業員同士の会話はお客様に配慮されている（大声、私語、ネガティブでない）'},{t:'著しい遅れがなく、商品の提供がされている（ドリンク5分以内、料理目安15分以内）'},{t:'新規、お1人様、クイック、〆を優先的に提供できているか'},{t:'手の空いている人は全員、最低でも一人は外まで出て、見えなくなるまでお見送りをしているか'}],
+    c:[{t:'バックヤードは整理整頓されている'},{t:'店舗外観は清潔に管理されている（ガラス、外の傘、雑草、ゴミ等）'},{t:'床が清潔に管理されている（箸袋等の大きいゴミ、濡れていないか）'},{t:'レジ回りが整理されている、ホコリなどがない'},{t:'掲示物は適正に掲出され清潔である（色褪せ、剥がれ、セロテープ跡）'},{t:'ホールの天井、エアコンフィルター、通気口、照明は清潔である（ホコリ）'},{t:'最低でも2時間に1度、トイレチェックに行っており清潔に維持されている'},{t:'キッチン、ドリンカー、洗い場周辺は清潔に維持されている'},{t:'カスターセットは清潔で補充されており、メニュー・メニュー立てが清潔か'},{t:'サービス台、お客様の前の棚がきれいか'}],
+    m:[{t:'手洗いは適切に実施されている（ドリンク作成、調理前）'},{t:'食品の賞味期限が守られている'},{t:'各店の目標の共有・実行ができているか'},{t:'直近現金差に問題はないか（レジ金、両替金）'}],
+    mq:20,ms:32,mc:40,mm:8
+  },
+  '酒場': {
+    q:[{t:'生ビールは適切な品質で提供されている（グラスの温度、泡の量）'},{t:'料理の盛り付けが分量通りで美味しそうか'},{t:'仕込み量、発注量が適正か'},{t:'ドリンクの添え物（レモン等）、マドラー、氷の量は適正で美味しそうか'}],
+    s:[{t:'全従業員がお客様の目を見て、笑顔で元気よく「いらっしゃいませ、ありがとうございます」が言えている'},{t:'すみやかに案内され、笑顔で丁寧な応対が実践されている'},{t:'従業員は身なりがきちんとしており、清潔で健康的である。清潔なユニホームを着用している。'},{t:'テーブルリセットがすみやかに実施されている（放置されていない。拭き洩らし、カスターセット、メニュー）'},{t:'従業員同士の会話はお客様に配慮されている（大声、私語、ネガティブでない）'},{t:'著しい遅れがなく、商品の提供がされている（ドリンク5分以内、料理目安15分以内）'},{t:'新規、お1人様、クイック、〆を優先的に提供できているか'},{t:'手の空いている人は全員、最低でも一人は外まで出て、見えなくなるまでお見送りをしているか'}],
+    c:[{t:'バックヤードは整理整頓されている'},{t:'店舗外観は清潔に管理されている（ガラス、外の傘、雑草、ゴミ等）'},{t:'床が清潔に管理されている（箸袋等の大きいゴミ、濡れていないか）'},{t:'レジ回りが整理されている、ホコリなどがない'},{t:'掲示物は適正に掲出され清潔である（色褪せ、剥がれ、セロテープ跡）'},{t:'ホールの天井、エアコンフィルター、通気口、照明は清潔である（ホコリ）'},{t:'最低でも2時間に1度、トイレチェックに行っており清潔に維持されている'},{t:'キッチン、ドリンカー、洗い場周辺は清潔に維持されている'},{t:'カスターセットは清潔で補充されており、メニュー・メニュー立てが清潔か'},{t:'サービス台、お客様の前の棚がきれいか'}],
+    m:[{t:'手洗いは適切に実施されている（ドリンク作成、調理前）'},{t:'食品の賞味期限が守られている'},{t:'各店の目標の共有・実行ができているか'},{t:'直近現金差に問題はないか（レジ金、両替金）'}],
+    mq:16,ms:32,mc:40,mm:12
+  },
+  '金山小町': {
+    q:[{t:'生ビールは適切な品質で提供されている'},{t:'料理の盛り付けが分量通りで美味しそうか'},{t:'仕込み量、発注量が適正か'},{t:'焼鳥の焼き加減がどうか'},{t:'ドリンクの添え物（レモン等）、マドラー、氷の量は適正で美味しそうか'}],
+    s:[{t:'全従業員がお客様の目を見て、笑顔で元気よく「いらっしゃいませ、ありがとうございます」が言えている'},{t:'すみやかに案内され、笑顔で丁寧な応対が実践されている'},{t:'従業員は身なりがきちんとしており、清潔で健康的である'},{t:'テーブルリセットがすみやかに実施されている'},{t:'従業員同士の会話はお客様に配慮されている'},{t:'著しい遅れがなく、商品の提供がされている'},{t:'新規、お1人様、クイック、〆を優先的に提供できているか'},{t:'手の空いている人は全員、最低でも一人は外まで出て見送りをしているか'}],
+    c:[{t:'バックヤードは整理整頓されている'},{t:'店舗外観は清潔に管理されている'},{t:'床が清潔に管理されている'},{t:'レジ回りが整理されている'},{t:'掲示物は適正に掲出され清潔である'},{t:'ホールの天井、エアコンフィルター等は清潔である'},{t:'トイレチェックに行っており清潔に維持されている'},{t:'キッチン、ドリンカー、洗い場周辺は清潔に維持されている'},{t:'カスターセットは清潔で補充されており、メニューが清潔か'},{t:'サービス台、お客様の前の棚がきれいか'}],
+    m:[{t:'手洗いは適切に実施されている'},{t:'食品の賞味期限が守られている'},{t:'各店の目標の共有・実行ができているか'},{t:'直近現金差に問題はないか'}],
+    mq:20,ms:32,mc:40,mm:8
+  },
+  '大金': {
+    q:[{t:'生ビールは適切な品質で提供されている'},{t:'料理の盛り付けが分量通りで美味しそうか'},{t:'仕込み量、発注量が適正か'},{t:'焼鳥の焼き加減がどうか'},{t:'ドリンクの添え物（レモン等）、マドラー、氷の量は適正で美味しそうか'}],
+    s:[{t:'全従業員がお客様の目を見て、笑顔で元気よく「いらっしゃいませ、ありがとうございます」が言えている'},{t:'すみやかに案内され、笑顔で丁寧な応対が実践されている'},{t:'従業員は身なりがきちんとしており、清潔で健康的である'},{t:'テーブルリセットがすみやかに実施されている'},{t:'従業員同士の会話はお客様に配慮されている'},{t:'著しい遅れがなく、商品の提供がされている'},{t:'新規、お1人様、クイック、〆を優先的に提供できているか'},{t:'手の空いている人は全員、最低でも一人は外まで出て見送りをしているか'}],
+    c:[{t:'バックヤードは整理整頓されている'},{t:'店舗外観は清潔に管理されている'},{t:'床が清潔に管理されている'},{t:'レジ回りが整理されている'},{t:'掲示物は適正に掲出され清潔である'},{t:'ホールの天井、エアコンフィルター等は清潔である'},{t:'トイレチェックに行っており清潔に維持されている'},{t:'キッチン、ドリンカー、洗い場周辺は清潔に維持されている'},{t:'カスターセットは清潔で補充されており、メニューが清潔か'},{t:'サービス台、お客様の前の棚がきれいか'}],
+    m:[{t:'手洗いは適切に実施されている'},{t:'食品の賞味期限が守られている'},{t:'各店の目標の共有・実行ができているか'},{t:'直近現金差に問題はないか'}],
+    mq:20,ms:32,mc:40,mm:8
+  },
+  '名駅': {
+    q:[{t:'生ビールは適切な品質で提供されている'},{t:'料理の盛り付けが分量通りで美味しそうか'},{t:'仕込み量、発注量が適正か'},{t:'焼鳥の焼き加減がどうか'},{t:'ドリンクの添え物（レモン等）、マドラー、氷の量は適正で美味しそうか'}],
+    s:[{t:'全従業員がお客様の目を見て、笑顔で元気よく「いらっしゃいませ、ありがとうございます」が言えている'},{t:'すみやかに案内され、笑顔で丁寧な応対が実践されている'},{t:'従業員は身なりがきちんとしており、清潔で健康的である'},{t:'テーブルリセットがすみやかに実施されている'},{t:'従業員同士の会話はお客様に配慮されている'},{t:'著しい遅れがなく、商品の提供がされている'},{t:'新規、お1人様、クイック、〆を優先的に提供できているか'},{t:'手の空いている人は全員、最低でも一人は外まで出て見送りをしているか'}],
+    c:[{t:'バックヤードは整理整頓されている'},{t:'店舗外観は清潔に管理されている'},{t:'床が清潔に管理されている'},{t:'レジ回りが整理されている'},{t:'掲示物は適正に掲出され清潔である'},{t:'ホールの天井、エアコンフィルター等は清潔である'},{t:'トイレチェックに行っており清潔に維持されている'},{t:'キッチン、ドリンカー、洗い場周辺は清潔に維持されている'},{t:'カスターセットは清潔で補充されており、メニューが清潔か'},{t:'サービス台、お客様の前の棚がきれいか'}],
+    m:[{t:'手洗いは適切に実施されている'},{t:'食品の賞味期限が守られている'},{t:'各店の目標の共有・実行ができているか'},{t:'直近現金差に問題はないか'}],
+    mq:20,ms:32,mc:40,mm:8
+  },
+  '炉端': {
+    q:[{t:'生ビールは適切な品質で提供されている'},{t:'料理の盛り付けが分量通りで美味しそうか'},{t:'仕込み量、発注量が適正か'},{t:'焼鳥の焼き加減がどうか'},{t:'ドリンクの添え物（レモン等）、マドラー、氷の量は適正で美味しそうか'}],
+    s:[{t:'全従業員がお客様の目を見て、笑顔で元気よく「いらっしゃいませ、ありがとうございます」が言えている'},{t:'すみやかに案内され、笑顔で丁寧な応対が実践されている'},{t:'従業員は身なりがきちんとしており、清潔で健康的である'},{t:'テーブルリセットがすみやかに実施されている'},{t:'従業員同士の会話はお客様に配慮されている'},{t:'著しい遅れがなく、商品の提供がされている'},{t:'新規、お1人様、クイック、〆を優先的に提供できているか'},{t:'手の空いている人は全員、最低でも一人は外まで出て見送りをしているか'}],
+    c:[{t:'バックヤードは整理整頓されている'},{t:'店舗外観は清潔に管理されている'},{t:'床が清潔に管理されている'},{t:'レジ回りが整理されている'},{t:'掲示物は適正に掲出され清潔である'},{t:'ホールの天井、エアコンフィルター等は清潔である'},{t:'トイレチェックに行っており清潔に維持されている'},{t:'キッチン、ドリンカー、洗い場周辺は清潔に維持されている'},{t:'カスターセットは清潔で補充されており、メニューが清潔か'},{t:'サービス台、お客様の前の棚がきれいか'}],
+    m:[{t:'手洗いは適切に実施されている'},{t:'食品の賞味期限が守られている'},{t:'各店の目標の共有・実行ができているか'},{t:'直近現金差に問題はないか'}],
+    mq:20,ms:32,mc:40,mm:8
+  }
+};
+const STORES = Object.keys(DEFS);
+
+// ──────────────────── 状態 ────────────────────
+// 端末の日付から令和年・月を自動設定
+function getReiwaMonth(){
+  const now = new Date();
+  const y = now.getFullYear() - 2018; // 令和年
+  const m = now.getMonth() + 1;
+  return { y, m };
+}
+const _now = getReiwaMonth();
+let curYear = _now.y, curMonth = _now.m;
+let curStore = null;
+let curView = 'overview';
+let appData = { current: {}, history: [] };
+let ovChart = null;
+let saveTimer = null;
+let isListening = false;
+let monthCheckTimer = null;
+
+function monthKey(y,m){ return `R${y}_${String(m).padStart(2,'0')}`; }
+function monthLabel(y,m){ return `令和${y}年${m}月`; }
+
+// 月が変わっていないか定期チェック（1分ごと）
+function startMonthWatcher(){
+  if(monthCheckTimer) clearInterval(monthCheckTimer);
+  monthCheckTimer = setInterval(()=>{
+    const {y, m} = getReiwaMonth();
+    if(y !== curYear || m !== curMonth){
+      // 月が変わった → 現在データを履歴に保存してリセット
+      saveCurrentMonth().then(()=>{
+        curYear = y; curMonth = m;
+        STORES.forEach(n=>{ appData.current[n]=emptyStore(n); });
+        isListening = false;
+        document.getElementById('monthBadge').textContent = monthLabel(curYear,curMonth);
+        startListening();
+        pushData();
+        showToast(monthLabel(curYear,curMonth)+'に自動切り替えしました');
+        refreshCurrentView();
+      });
+    }
+  }, 60000); // 1分ごとにチェック
+}
+function pct(v,max){ return max>0?Math.round(v/max*100):0; }
+function scoreColor(p){ return p>=80?'#2C5F2E':p>=60?'#92520A':'#8B2020'; }
+function badgeClass(p){ return p>=80?'bg-green':p>=60?'bg-amber':'bg-red'; }
+
+function emptyStore(name){
+  const d=DEFS[name];
+  return {
+    checker:'', date:'', storeComment:'', hqComment:'',
+    q:d.q.map(()=>({score:0,comment:''})),
+    s:d.s.map(()=>({score:0,comment:''})),
+    c:d.c.map(()=>({score:0,comment:''})),
+    m:d.m.map(()=>({score:0,comment:''}))
+  };
+}
+
+function ensureCurrentData(){
+  if(!appData.current) appData.current={};
+  STORES.forEach(n=>{ if(!appData.current[n]) appData.current[n]=emptyStore(n); });
+}
+
+function calcTotals(name, storeData){
+  const d=DEFS[name];
+  const sc=storeData||appData.current[name]||emptyStore(name);
+  const q=(sc.q||[]).reduce((a,i)=>a+(i.score||0),0);
+  const s=(sc.s||[]).reduce((a,i)=>a+(i.score||0),0);
+  const c=(sc.c||[]).reduce((a,i)=>a+(i.score||0),0);
+  const m=(sc.m||[]).reduce((a,i)=>a+(i.score||0),0);
+  return {q,s,c,m,mq:d.mq,ms:d.ms,mc:d.mc,mm:d.mm,total:q+s+c+m,max:d.mq+d.ms+d.mc+d.mm};
+}
+
+// ──────────────────── Firebase ────────────────────
+function setSyncState(state){
+  const dot=document.getElementById('syncDot');
+  const lbl=document.getElementById('syncLabel');
+  dot.className='sync-dot '+state;
+  lbl.textContent=state==='synced'?'同期済み':state==='syncing'?'同期中...':'接続エラー';
+}
+
+function dbPath(){ return `qsc/${monthKey(curYear,curMonth)}`; }
+
+function startListening(){
+  if(isListening) return;
+  isListening=true;
+  setSyncState('syncing');
+  const r=ref(db, dbPath());
+  onValue(r, snap=>{
+    setSyncState('synced');
+    const val=snap.val();
+    if(val){
+      appData.current=val.stores||{};
+      // year/monthはコード側の値を正とし、Firebaseの値で上書きしない
+      // （次月ボタンで月を進めた後にFirebaseの古い月に戻るのを防ぐ）
+    }
+    ensureCurrentData();
+    document.getElementById('monthBadge').textContent=monthLabel(curYear,curMonth);
+    document.getElementById('loadingOverlay').classList.add('hide');
+    // フォーカス中のtextarea/inputがあれば再描画をスキップ（キーボードが閉じるのを防ぐ）
+    const focused = document.activeElement;
+    const isTyping = focused && (focused.tagName==='TEXTAREA' || focused.tagName==='INPUT');
+    if(isTyping){
+      // データだけ裏で更新、画面は触らない
+      return;
+    }
+    refreshCurrentView();
+  }, err=>{
+    setSyncState('error');
+    document.getElementById('loadingOverlay').classList.add('hide');
+    showToast('接続エラー。Firebaseの設定を確認してください。');
+  });
+}
+
+function pushData(){
+  setSyncState('syncing');
+  set(ref(db, dbPath()), {
+    year: curYear, month: curMonth,
+    stores: appData.current
+  }).then(()=>setSyncState('synced')).catch(()=>setSyncState('error'));
+}
+
+function schedulePush(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(pushData, 800);
+}
+
+async function saveCurrentMonth(){
+  const key=monthKey(curYear,curMonth);
+  const snap={key,year:curYear,month:curMonth,label:monthLabel(curYear,curMonth),stores:JSON.parse(JSON.stringify(appData.current))};
+  const histRef=ref(db,`qsc_history/${key}`);
+  setSyncState('syncing');
+  await set(histRef,snap);
+  setSyncState('synced');
+  showToast(`${snap.label}を保存しました`);
+}
+
+function showConfirm(){ document.getElementById('confirmBox').classList.add('open'); }
+function hideConfirm(){ document.getElementById('confirmBox').classList.remove('open'); }
+
+async function doNextMonth(){
+  await saveCurrentMonth();
+  // 端末の現在月を取得して切り替え（手動でも常に正しい月へ）
+  const {y, m} = getReiwaMonth();
+  // 現在月より先なら+1、そうでなければ端末の月を使用
+  if(y > curYear || (y === curYear && m > curMonth)){
+    curYear = y; curMonth = m;
+  } else {
+    curMonth++;
+    if(curMonth>12){curMonth=1;curYear++;}
+  }
+  STORES.forEach(n=>{ appData.current[n]=emptyStore(n); });
+  isListening=false;
+  document.getElementById('monthBadge').textContent=monthLabel(curYear,curMonth);
+  hideConfirm();
+  startListening();
+  pushData();
+  showView('overview');
+  showToast(`${monthLabel(curYear,curMonth)}分を作成しました`);
+}
+
+// ──────────────────── 表示切替 ────────────────────
+function showView(view, store){
+  curView=view; curStore=store||null;
+  ['viewOverview','viewCheck','viewHistory'].forEach(id=>document.getElementById(id).style.display='none');
+  const id='view'+view.charAt(0).toUpperCase()+view.slice(1);
+  document.getElementById(id).style.display='';
+  const keys=['overview',...STORES.map(n=>`check-${n}`),'history'];
+  document.querySelectorAll('.nav-tab').forEach((t,i)=>{
+    const k=view==='check'?`check-${store}`:view;
+    t.classList.toggle('active',keys[i]===k);
+  });
+  if(view==='overview') renderOverview();
+  if(view==='check') renderCheck(store);
+  if(view==='history') renderHistory();
+}
+
+function refreshCurrentView(){
+  if(curView==='overview') renderOverview();
+  if(curView==='check'&&curStore) renderCheck(curStore);
+  if(curView==='history') renderHistory();
+}
+
+// ──────────────────── 全店集計 ────────────────────
+function prevMonthKey(){
+  let y=curYear, m=curMonth-1;
+  if(m<1){m=12;y--;}
+  return `R${y}_${String(m).padStart(2,'0')}`;
+}
+function prevMonthLabel(){
+  let y=curYear, m=curMonth-1;
+  if(m<1){m=12;y--;}
+  return `令和${y}年${m}月`;
+}
+
+function renderOverview(){
+  const el=document.getElementById('viewOverview');
+  el.innerHTML='<div style="text-align:center;padding:30px;color:var(--text3)">読み込み中...</div>';
+  const histRef=ref(db,`qsc_history/${prevMonthKey()}`);
+  get(histRef).then(snap=>{
+    const prevData=snap.val();
+    buildOverviewHTML(el, prevData);
+  }).catch(()=>{ buildOverviewHTML(el, null); });
+}
+
+function buildOverviewHTML(el, prevData){
+  const hasPrev = !!(prevData && prevData.stores);
+  let html=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">`;
+  html+=`<span style="font-size:13px;font-weight:700;color:var(--text);">今月 vs 前月比較</span>`;
+  if(hasPrev){
+    html+=`<span style="font-size:12px;color:var(--text3);">前月：${prevMonthLabel()}</span>`;
+    html+=`<span style="font-size:11px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:2px 8px;color:var(--text2);">↑ 改善 ↓ 悪化</span>`;
+  } else {
+    html+=`<span style="font-size:12px;color:var(--text3);">（前月データなし）</span>`;
+  }
+  html+=`</div><div class="ov-grid">`;
+
+  STORES.forEach(n=>{
+    const t=calcTotals(n);
+    const tp=pct(t.total,t.max);
+    const col=scoreColor(tp);
+    const pt = hasPrev ? calcTotals(n, prevData.stores[n]) : null;
+    const ptp = pt ? pct(pt.total,pt.max) : null;
+
+    function diff(cur,prv){ if(prv===null)return ''; const d=cur-prv; if(d>0)return `<span class="ov-diff up">+${d}</span>`; if(d<0)return `<span class="ov-diff down">${d}</span>`; return `<span class="ov-diff same">±0</span>`; }
+    function diffPct(cur,prv){ if(prv===null)return ''; const d=cur-prv; if(d>0)return `<span class="ov-diff up">+${d}%</span>`; if(d<0)return `<span class="ov-diff down">${d}%</span>`; return `<span class="ov-diff same">±0%</span>`; }
+
+    html+=`<div class="ov-card" onclick="showView('check','${n}')"><div class="ov-store">${n}店</div>`;
+    if(hasPrev){
+      html+=`<div class="ov-compare">
+        <div>
+          <div class="ov-col-label">今月</div>
+          <div class="ov-row"><span>Q</span><span>${t.q}/${t.mq}</span></div>
+          <div class="ov-row"><span>S</span><span>${t.s}/${t.ms}</span></div>
+          <div class="ov-row"><span>C</span><span>${t.c}/${t.mc}</span></div>
+          <div class="ov-row"><span>管</span><span>${t.m}/${t.mm}</span></div>
+          <div class="ov-total" style="color:${col}">${t.total}<span style="font-size:11px;font-weight:400;color:var(--text2)">点</span></div>
+        </div>
+        <div>
+          <div class="ov-col-label" style="color:#b0a898;">前月</div>
+          <div class="ov-row" style="color:var(--text3)"><span>Q</span><span>${pt.q}/${pt.mq}</span></div>
+          <div class="ov-row" style="color:var(--text3)"><span>S</span><span>${pt.s}/${pt.ms}</span></div>
+          <div class="ov-row" style="color:var(--text3)"><span>C</span><span>${pt.c}/${pt.mc}</span></div>
+          <div class="ov-row" style="color:var(--text3)"><span>管</span><span>${pt.m}/${pt.mm}</span></div>
+          <div class="ov-prev-total">${pt.total}<span style="font-size:11px;font-weight:400">点</span></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border2);padding-top:8px;margin-top:2px;">
+        <div style="font-size:11px;color:var(--text3);">${tp}% → ${ptp}%</div>
+        <div style="font-size:13px;font-weight:700;">${diffPct(tp,ptp)}</div>
+      </div>`;
+    } else {
+      html+=`<div class="ov-row"><span>Q</span><span>${t.q}/${t.mq}</span></div>
+      <div class="ov-row"><span>S</span><span>${t.s}/${t.ms}</span></div>
+      <div class="ov-row"><span>C</span><span>${t.c}/${t.mc}</span></div>
+      <div class="ov-row"><span>管理</span><span>${t.m}/${t.mm}</span></div>
+      <div class="ov-total" style="color:${col}">${t.total}<span style="font-size:12px;font-weight:400;color:var(--text2)">/${t.max}点 (${tp}%)</span></div>
+      <div class="pb-wrap"><div class="pb" style="background:${col};width:${tp}%"></div></div>
+      <div class="ov-no-prev">前月データなし</div>`;
+    }
+    html+=`</div>`;
+  });
+
+  html+=`</div>`;
+
+  // Chart: grouped bar if prev exists
+  if(hasPrev){
+    html+=`<div class="chart-card"><div class="chart-title">今月 vs 前月 達成度</div><div style="position:relative;height:220px"><canvas id="ovChart"></canvas></div></div>`;
+  } else {
+    html+=`<div class="chart-card"><div class="chart-title">全店達成度</div><div style="position:relative;height:200px"><canvas id="ovChart"></canvas></div></div>`;
+  }
+
+  el.innerHTML=html;
+  if(ovChart)ovChart.destroy();
+
+  if(hasPrev){
+    const curData=STORES.map(n=>{const t=calcTotals(n);return pct(t.total,t.max);});
+    const prvData=STORES.map(n=>{const t=calcTotals(n,prevData.stores[n]);return pct(t.total,t.max);});
+    ovChart=new Chart(document.getElementById('ovChart').getContext('2d'),{
+      type:'bar',
+      data:{
+        labels:STORES.map(n=>n+'店'),
+        datasets:[
+          {label:'今月',data:curData,backgroundColor:curData.map(v=>v>=80?'#3CAA5A':v>=60?'#E09020':'#D04040'),borderWidth:0,borderRadius:4},
+          {label:'前月',data:prvData,backgroundColor:'rgba(160,152,144,0.4)',borderWidth:0,borderRadius:4}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{font:{size:11,family:"'Noto Sans JP'"},boxWidth:12,padding:12}}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:11,family:"'Noto Sans JP'"}},grid:{display:false}}}}
+    });
+  } else {
+    const data=STORES.map(n=>{const t=calcTotals(n);return pct(t.total,t.max);});
+    ovChart=new Chart(document.getElementById('ovChart').getContext('2d'),{type:'bar',data:{labels:STORES.map(n=>n+'店'),datasets:[{data,backgroundColor:data.map(v=>v>=80?'#3CAA5A':v>=60?'#E09020':'#D04040'),borderWidth:0,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:11,family:"'Noto Sans JP'"}},grid:{display:false}}}}});
+  }
+}
+
+// ──────────────────── 店舗チェック ────────────────────
+function renderCheck(name){
+  ensureCurrentData();
+  const sc=appData.current[name];
+  const d=DEFS[name];
+  const t=calcTotals(name);
+  let html=`<div class="store-meta"><span class="store-meta-title">${name}店</span><input class="meta-input" type="text" placeholder="実施者名" value="${sc.checker||''}" style="width:110px" oninput="setMeta('${name}','checker',this.value)"><input class="meta-input" type="date" value="${sc.date||''}" style="width:140px" oninput="setMeta('${name}','date',this.value)"></div>`;
+  html+=`<div class="legend"><span class="leg-item"><span class="leg-dot" style="background:#C0E8D8;color:#0A5A3A">4</span>どの時間も完璧</span><span class="leg-item"><span class="leg-dot" style="background:#D4EDCC;color:#2A5A18">3</span>概ねできている</span><span class="leg-item"><span class="leg-dot" style="background:#FDF4C0;color:#6A5500">2</span>ある程度</span><span class="leg-item"><span class="leg-dot" style="background:#FDE8C2;color:#7A4A00">1</span>できていないことが多い</span><span class="leg-item"><span class="leg-dot" style="background:#FDDCDC;color:#7A1A1A">0</span>まったくできていない</span></div>`;
+  html+=`<div class="score-cards"><div class="score-card"><div class="sc-label">Q クオリティ</div><div class="sc-value">${t.q}/${t.mq}</div><div class="pb-wrap"><div class="pb" style="background:#1A3F6F;width:${pct(t.q,t.mq)}%"></div></div></div><div class="score-card"><div class="sc-label">S サービス</div><div class="sc-value">${t.s}/${t.ms}</div><div class="pb-wrap"><div class="pb" style="background:#2C5F2E;width:${pct(t.s,t.ms)}%"></div></div></div><div class="score-card"><div class="sc-label">C クレンリネス</div><div class="sc-value">${t.c}/${t.mc}</div><div class="pb-wrap"><div class="pb" style="background:#92520A;width:${pct(t.c,t.mc)}%"></div></div></div><div class="score-card"><div class="sc-label">管理</div><div class="sc-value">${t.m}/${t.mm}</div><div class="pb-wrap"><div class="pb" style="background:#6B3070;width:${pct(t.m,t.mm)}%"></div></div></div><div class="score-card sc-total"><div class="sc-label">合計</div><div class="sc-value">${t.total}点</div><div class="pb-wrap"><div class="pb" style="background:#1A3F6F;width:${pct(t.total,t.max)}%"></div></div></div></div>`;
+
+  const secs=[{k:'q',lbl:'Q クオリティ',cls:'sec-q',items:d.q,sc:sc.q,mx:d.mq},{k:'s',lbl:'S サービス',cls:'sec-s',items:d.s,sc:sc.s,mx:d.ms},{k:'c',lbl:'C クレンリネス',cls:'sec-c',items:d.c,sc:sc.c,mx:d.mc},{k:'m',lbl:'管理',cls:'sec-m',items:d.m,sc:sc.m,mx:d.mm}];
+  secs.forEach(sec=>{
+    const tot=(sec.sc||[]).reduce((a,i)=>a+(i.score||0),0);
+    html+=`<div class="section" id="sec_${name}_${sec.k}"><div class="sec-header ${sec.cls}"><span class="sec-header-title">${sec.lbl}</span><span class="sec-score-badge" id="badge_${name}_${sec.k}">${tot} / ${sec.mx}</span><button class="sec-toggle-btn" onclick="toggleSec(document.getElementById('sec_${name}_${sec.k}'))">▲ 閉じる</button></div><div class="items-wrap open">`;
+    (sec.items||[]).forEach((item,idx)=>{
+      const s=(sec.sc&&sec.sc[idx])||{score:0,comment:''};
+      const cm=s.comment||'';
+      const allowedVals = (sec.k==='m' && name!=='酒場') ? [0,2] : [0,1,2,3,4];
+      const existPhotos = (s.photos||[]);
+      const photoListHtml = existPhotos.map((p,pi)=>
+        `<div class="photo-item"><img class="photo-img" src="${p}" data-pi="${pi}" onclick="showPhoto(this.src)"><button class="photo-x" data-name="${name}" data-key="${sec.k}" data-idx="${idx}" data-pi="${pi}" onclick="removePhotoBtn(this)">×</button></div>`
+      ).join('');
+      html+=`<div class="item-row"><div class="item-top"><span class="item-num">${idx+1}</span><div class="item-body"><div class="item-text">${item.t}</div><textarea class="item-comment" placeholder="コメントを入力..." oninput="setComment('${name}','${sec.k}',${idx},this.value)">${cm}</textarea><div class="photo-wrap"><label class="photo-btn">📷 写真を添付<input type="file" accept="image/*" style="display:none" onchange="addPhoto(this,'${name}','${sec.k}',${idx})"></label><div class="photo-list" id="pl_${name}_${sec.k}_${idx}">${photoListHtml}</div></div></div><div class="score-btns">${allowedVals.map(v=>`<button class="sb${s.score===v?' v'+v:''}" onclick="setScore('${name}','${sec.k}',${idx},${v})">${v}</button>`).join('')}</div></div></div>`;
+    });
+    html+=`<div class="sec-close-bar"><button class="sec-close-btn" onclick="toggleSec(document.getElementById('sec_${name}_${sec.k}'))">▲ 閉じる</button></div>`;
+    html+='</div></div>';
+  });
+
+  html+=`<div style="margin-top:8px"><div class="section" id="sec_${name}_overall"><div class="sec-header" style="background:var(--surface2)"><span class="sec-header-title">📝 全体コメント・本部メモ</span><button class="sec-toggle-btn" onclick="toggleSec(document.getElementById('sec_${name}_overall'))">▲ 閉じる</button></div><div class="items-wrap open"><div class="sec-comment-wrap"><label>店舗コメント／改善ポイント</label><textarea oninput="setMeta('${name}','storeComment',this.value)">${sc.storeComment||''}</textarea></div><div class="sec-comment-wrap"><label>本部コメント</label><textarea oninput="setMeta('${name}','hqComment',this.value)">${sc.hqComment||''}</textarea></div><div class="sec-close-bar"><button class="sec-close-btn" onclick="toggleSec(document.getElementById('sec_${name}_overall'))">▲ 閉じる</button></div></div></div></div>`;
+  document.getElementById('viewCheck').innerHTML=html;
+}
+
+function toggleSec(secEl){
+  // secEl = .section div
+  const hdr = secEl.querySelector('.sec-header');
+  const wrap = secEl.querySelector('.items-wrap');
+  const btn = secEl.querySelector('.sec-toggle-btn');
+  const isOpen = wrap.classList.contains('open');
+  wrap.classList.toggle('open');
+  if(btn) btn.textContent = isOpen ? '▼ 開く' : '▲ 閉じる';
+}
+
+function setScore(name,key,idx,val){
+  ensureCurrentData();
+  if(!appData.current[name][key][idx]) appData.current[name][key][idx]={score:0,comment:''};
+  appData.current[name][key][idx].score=val;
+  schedulePush();
+  // update buttons
+  const rows=document.querySelectorAll(`.item-row`);
+  let itemIdx=0;
+  const d=DEFS[name]; const secKeys=['q','s','c','m'];
+  for(const sk of secKeys){
+    for(let i=0;i<d[sk].length;i++){
+      if(sk===key&&i===idx){
+        const btns=rows[itemIdx].querySelectorAll('.sb');
+        btns.forEach((b,vi)=>{ b.className='sb'+(val===vi?' v'+vi:''); });
+        break;
+      }
+      itemIdx++;
+    }
+    if(sk===key) break;
+  }
+  // update score card headers
+  const t=calcTotals(name);
+  const cards=document.querySelectorAll('.score-card .sc-value');
+  if(cards[0]) cards[0].textContent=t.q+'/'+t.mq;
+  if(cards[1]) cards[1].textContent=t.s+'/'+t.ms;
+  if(cards[2]) cards[2].textContent=t.c+'/'+t.mc;
+  if(cards[3]) cards[3].textContent=t.m+'/'+t.mm;
+  if(cards[4]) cards[4].textContent=t.total+'点';
+  const pbs=document.querySelectorAll('.score-card .pb');
+  if(pbs[0]) pbs[0].style.width=pct(t.q,t.mq)+'%';
+  if(pbs[1]) pbs[1].style.width=pct(t.s,t.ms)+'%';
+  if(pbs[2]) pbs[2].style.width=pct(t.c,t.mc)+'%';
+  if(pbs[3]) pbs[3].style.width=pct(t.m,t.mm)+'%';
+  if(pbs[4]) pbs[4].style.width=pct(t.total,t.max)+'%';
+  // update sec badge
+  const secIdx=secKeys.indexOf(key);
+  const badges=document.querySelectorAll('.sec-score-badge');
+  const secMx=[t.mq,t.ms,t.mc,t.mm];
+  const secVals=[t.q,t.s,t.c,t.m];
+  if(badges[secIdx]) badges[secIdx].textContent=`${secVals[secIdx]} / ${secMx[secIdx]}`;
+}
+
+function setComment(name,key,idx,val){
+  ensureCurrentData();
+  if(!appData.current[name][key][idx]) appData.current[name][key][idx]={score:0,comment:''};
+  appData.current[name][key][idx].comment=val;
+  schedulePush();
+}
+
+function setMeta(name,field,val){
+  ensureCurrentData();
+  appData.current[name][field]=val;
+  schedulePush();
+}
+
+// ──────────────────── 写真 ────────────────────
+function addPhoto(input, name, key, idx){
+  const file = input.files[0];
+  if(!file) return;
+  input.value = '';
+  idx = parseInt(idx);
+  const reader = new FileReader();
+  reader.onload = function(e){
+    // Canvas で圧縮（最大640px・JPEG70%）
+    const img = new Image();
+    img.onload = function(){
+      const MAX = 640;
+      let w = img.width, h = img.height;
+      if(w > MAX || h > MAX){
+        if(w > h){ h = Math.round(h * MAX / w); w = MAX; }
+        else { w = Math.round(w * MAX / h); h = MAX; }
+      }
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      const b64 = cv.toDataURL('image/jpeg', 0.7);
+      // データに保存
+      ensureCurrentData();
+      const item = appData.current[name][key][idx];
+      if(!item.photos) item.photos = [];
+      item.photos.push(b64);
+      schedulePush();
+      // サムネイル追加
+      const pl = document.getElementById('pl_' + name + '_' + key + '_' + idx);
+      if(pl){
+        const pi = item.photos.length - 1;
+        const div = document.createElement('div');
+        div.className = 'photo-item';
+        const imgEl = document.createElement('img');
+        imgEl.className = 'photo-img';
+        imgEl.src = b64;
+        imgEl.onclick = function(){ showPhoto(this.src); };
+        const btnEl = document.createElement('button');
+        btnEl.className = 'photo-x';
+        btnEl.textContent = '×';
+        btnEl.dataset.name = name;
+        btnEl.dataset.key = key;
+        btnEl.dataset.idx = idx;
+        btnEl.dataset.pi = pi;
+        btnEl.onclick = function(){ removePhotoBtn(this); };
+        div.appendChild(imgEl);
+        div.appendChild(btnEl);
+        pl.appendChild(div);
+      }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removePhotoBtn(btn){
+  if(!confirm('この写真を削除しますか？')) return;
+  const name = btn.dataset.name;
+  const key  = btn.dataset.key;
+  const idx  = parseInt(btn.dataset.idx);
+  const pi   = parseInt(btn.dataset.pi);
+  ensureCurrentData();
+  const item = appData.current[name][key][idx];
+  if(item && item.photos){ item.photos.splice(pi, 1); schedulePush(); }
+  // サムネイル再描画
+  const pl = document.getElementById('pl_' + name + '_' + key + '_' + idx);
+  if(pl && item && item.photos){ rebuildThumbs(pl, item.photos, name, key, idx); }
+}
+
+function rebuildThumbs(pl, photos, name, key, idx){
+  pl.innerHTML = '';
+  photos.forEach(function(p, i){
+    const div = document.createElement('div');
+    div.className = 'photo-item';
+    const imgEl = document.createElement('img');
+    imgEl.className = 'photo-img';
+    imgEl.src = p;
+    imgEl.onclick = function(){ showPhoto(this.src); };
+    const btnEl = document.createElement('button');
+    btnEl.className = 'photo-x';
+    btnEl.textContent = '×';
+    btnEl.dataset.name = name;
+    btnEl.dataset.key = key;
+    btnEl.dataset.idx = idx;
+    btnEl.dataset.pi = i;
+    btnEl.onclick = function(){ removePhotoBtn(this); };
+    div.appendChild(imgEl);
+    div.appendChild(btnEl);
+    pl.appendChild(div);
+  });
+}
+
+function showPhoto(src){
+  const m = document.createElement('div');
+  m.className = 'photo-modal';
+  m.innerHTML = '<img src="' + src + '">';
+  m.onclick = () => m.remove();
+  document.body.appendChild(m);
+}
+
+// ──────────────────── 履歴 ────────────────────
+function renderHistory(){
+  const el=document.getElementById('viewHistory');
+  const histRef=ref(db,'qsc_history');
+  el.innerHTML='<div style="text-align:center;padding:40px;color:var(--text3)">読み込み中...</div>';
+  get(histRef).then(snap=>{
+    const val=snap.val();
+    if(!val){ el.innerHTML='<div class="empty-hist"><div class="big">📋</div>保存済みの月次データはまだありません。<br><br>「💾 保存」または「📅 次月」で自動保存されます。</div>'; return; }
+    const entries=Object.values(val).sort((a,b)=>b.key.localeCompare(a.key));
+    let html='<div class="hist-list">';
+    entries.forEach((snap,si)=>{
+      const totals=STORES.map(n=>({name:n,t:calcTotals(n,snap.stores&&snap.stores[n])}));
+      const avgP=Math.round(totals.reduce((a,{t})=>a+pct(t.total,t.max),0)/totals.length);
+      html+=`<div class="hist-card"><div class="hist-head" onclick="toggleHist(${si})"><div style="display:flex;align-items:center;gap:10px"><span class="hist-month">${snap.label}</span><span class="badge ${badgeClass(avgP)}">全店平均 ${avgP}%</span></div><span class="hist-chev" id="hc${si}">▾</span></div><div class="hist-body" id="hb${si}">`;
+      totals.forEach(({name,t})=>{
+        const tp=pct(t.total,t.max);
+        html+=`<div class="hist-store"><span class="hist-sname">${name}店</span><div class="hist-mini"><span>Q:${t.q}/${t.mq}</span><span>S:${t.s}/${t.ms}</span><span>C:${t.c}/${t.mc}</span><span>管:${t.m}/${t.mm}</span></div><span class="hist-ptotal" style="color:${scoreColor(tp)}">${t.total}点 <span style="font-size:11px;color:var(--text2)">(${tp}%)</span></span></div>`;
+      });
+      html+='</div></div>';
+    });
+    html+='</div>';
+    if(entries.length>=2){
+      html+=`<div class="chart-card" style="margin-top:12px"><div class="chart-title">月別推移（全店平均達成度）</div><div style="position:relative;height:200px"><canvas id="trendChart"></canvas></div></div>`;
+    }
+    el.innerHTML=html;
+    if(entries.length>=2){
+      const labels=[...entries].reverse().map(e=>e.label);
+      const data=[...entries].reverse().map(e=>{
+        const avg=STORES.reduce((a,n)=>{const t=calcTotals(n,e.stores&&e.stores[n]);return a+pct(t.total,t.max);},0)/STORES.length;
+        return Math.round(avg);
+      });
+      new Chart(document.getElementById('trendChart').getContext('2d'),{type:'line',data:{labels,datasets:[{data,borderColor:'#2C5F2E',backgroundColor:'rgba(44,95,46,0.08)',borderWidth:2.5,pointRadius:5,pointBackgroundColor:'#2C5F2E',tension:0.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:11,family:"'Noto Sans JP'"}},grid:{display:false}}}}});
+    }
+  });
+}
+
+function toggleHist(i){
+  const b=document.getElementById('hb'+i),c=document.getElementById('hc'+i);
+  b.classList.toggle('open'); c.classList.toggle('open');
+}
+
+// ──────────────────── Toast ────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ──────────────────── 印刷 ────────────────────
+function printCurrentView(){
+  // 印刷タイトルを設定
+  let title = '治兵衛 QSCチェック表 ' + monthLabel(curYear, curMonth);
+  if(curView === 'check' && curStore) title += ' ― ' + curStore + '店';
+  else if(curView === 'history') title += ' ― 月別履歴';
+
+  // 既存の印刷タイトルを削除して再生成
+  const old = document.getElementById('printTitle');
+  if(old) old.remove();
+  const titleEl = document.createElement('div');
+  titleEl.id = 'printTitle';
+  titleEl.className = 'print-title';
+  titleEl.textContent = title;
+  document.querySelector('.main-inner').prepend(titleEl);
+
+  window.print();
+}
+
+window.showView=showView; window.showConfirm=showConfirm; window.hideConfirm=hideConfirm;
+window.doNextMonth=doNextMonth; window.saveCurrentMonth=saveCurrentMonth;
+window.setScore=setScore; window.setComment=setComment; window.setMeta=setMeta;
+window.toggleSec=toggleSec; window.toggleHist=toggleHist;
+window.addPhoto=addPhoto; window.removePhotoBtn=removePhotoBtn; window.showPhoto=showPhoto;
+window.printCurrentView=printCurrentView;
+window.getReiwaMonth=getReiwaMonth; window.startMonthWatcher=startMonthWatcher;
+
+// ──────────────────── 起動 ────────────────────
+startListening();
+startMonthWatcher();
+</script>
+
+</body>
+</html>
